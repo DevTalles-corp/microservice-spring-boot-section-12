@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: config-server
+  cloud:
+    config:
+      server:
+        git:
+          uri: https://github.com/gchaldu/microservices-config-data.git
+          username: ${GITHUB_USER}
+          password: ${GITHUB_TOKEN}
+          clone-on-start: true
+          default-label: main
+server:
+  port: 8888

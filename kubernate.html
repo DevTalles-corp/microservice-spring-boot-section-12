@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clase 12.0 — Kubernetes con Minikube</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+        :root {
+          --bg-base:#1e1e2e;
+          --bg-surface:#2a2a3d;
+          --bg-card:#252538;
+          --bg-code:#1a1a2a;
+          --text-primary:#cdd6f4;
+          --text-dim:#7f849c;
+          --text-white:#f2f2f2;
+          --accent-green:#a6e3a1;
+          --accent-red:#f38ba8;
+          --accent-yellow:#f9e2af;
+          --accent-blue:#89b4fa;
+          --accent-cyan:#89dceb;
+          --accent-orange:#fab387;
+        }
+
+        *{margin:0;padding:0;box-sizing:border-box;}
+        html,body{
+          width:100%;height:100%;overflow:hidden;
+          background:#111118;
+          font-family:'Inter',sans-serif;
+          color:var(--text-primary);
+          user-select:none;
+        }
+
+        .deck{
+          display:flex;
+          width:100%;
+          height:100vh;
+          transition:transform .45s cubic-bezier(.4,0,.2,1);
+        }
+
+        .slide{
+          min-width:100vw;
+          height:100vh;
+          background:var(--bg-base);
+          position:relative;
+          display:flex;
+          flex-direction:column;
+          justify-content:center;
+          align-items:center;
+          padding:48px 60px;
+        }
+
+        .nav{
+          position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+          display:flex;align-items:center;gap:14px;
+          background:rgba(30,30,46,.85);backdrop-filter:blur(12px);
+          border:1px solid rgba(137,180,250,.15);
+          border-radius:40px;padding:10px 22px;z-index:100;
+        }
+        .nav button{
+          background:none;border:none;color:var(--text-dim);
+          font-size:20px;cursor:pointer;
+        }
+        .nav button:disabled{opacity:.25;}
+        .dots{display:flex;gap:8px;}
+        .dot{
+          width:8px;height:8px;border-radius:50%;
+          background:var(--text-dim);cursor:pointer;
+        }
+        .dot.active{background:var(--accent-blue);transform:scale(1.3);}
+
+        .slide-label{
+          position:absolute;top:28px;left:40px;
+          font-family:'JetBrains Mono',monospace;
+          font-size:11px;color:var(--text-dim);
+          letter-spacing:2px;text-transform:uppercase;
+        }
+        .slide-label span{color:var(--accent-blue);}
+
+        .corner-tag{
+          position:absolute;bottom:20px;right:24px;
+          font-family:'JetBrains Mono',monospace;
+          font-size:10px;color:var(--text-dim);
+          letter-spacing:1.5px;text-transform:uppercase;
+        }
+
+        h1{
+          font-family:'JetBrains Mono',monospace;
+          font-size:38px;font-weight:700;
+          color:var(--text-white);text-align:center;
+        }
+        h2{
+          font-family:'JetBrains Mono',monospace;
+          font-size:26px;font-weight:600;
+          color:var(--text-white);
+          margin-bottom:10px;
+        }
+        p,li{font-size:15px;line-height:1.7;}
+
+        .badge{
+          font-family:'JetBrains Mono',monospace;
+          font-size:11px;font-weight:600;
+          padding:4px 10px;border-radius:20px;
+          text-transform:uppercase;
+        }
+        .badge-green{background:rgba(166,227,161,.15);color:var(--accent-green);}
+        .badge-blue{background:rgba(137,180,250,.15);color:var(--accent-blue);}
+        .badge-cyan{background:rgba(137,220,235,.15);color:var(--accent-cyan);}
+
+        .card{
+          background:var(--bg-card);
+          border:1px solid rgba(137,180,250,.1);
+          border-radius:12px;
+          padding:24px;
+          max-width:880px;
+        }
+
+        pre{
+          background:var(--bg-code);
+          border-radius:10px;
+          padding:18px;
+          font-family:'JetBrains Mono',monospace;
+          font-size:13px;
+          overflow-x:auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+    <!-- SLIDE 1 -->
+    <div class="slide">
+        <div class="badge badge-green" style="margin-bottom:16px;">Sección 12 · Clase 12.0</div>
+        <h1>Kubernetes:<br/>El Director de Orquesta<br/>de tus Microservicios</h1>
+        <p style="margin-top:16px;color:var(--text-dim);text-align:center;">
+            De Docker Compose a Producción con Minikube
+        </p>
+        <div style="margin-top:30px;display:flex;gap:14px;">
+            <div class="badge badge-blue">⏱️ 8 min</div>
+            <div class="badge badge-cyan">🚀 Producción</div>
+        </div>
+        <div class="corner-tag">12.0 / INTRO</div>
+    </div>
+
+    <!-- SLIDE 2 -->
+    <div class="slide">
+        <div class="slide-label"><span>01</span> · El Problema</div>
+        <h2>Docker Compose No Escala</h2>
+        <div class="card">
+            <p>
+                Hoy tenemos múltiples servicios:
+                <strong>api-gateway, config-server, discovery-server,
+                    order-service, product-service, inventory-service,
+                    notification-service</strong>.
+            </p>
+            <br/>
+            <p>
+                Con Docker Compose:
+            </p>
+            <ul style="margin-top:10px;">
+                <li>Si un contenedor muere → debemos levantarlo manualmente.</li>
+                <li>Si hay más tráfico → debemos crear instancias a mano.</li>
+                <li>No hay autocuración real.</li>
+            </ul>
+            <br/>
+            <p>
+                Eso está perfecto para desarrollo.
+                <strong>No para producción.</strong>
+            </p>
+        </div>
+        <div class="corner-tag">12.0 / CONTEXTO</div>
+    </div>
+
+    <!-- SLIDE 3 -->
+    <div class="slide">
+        <div class="slide-label"><span>02</span> · La Solución</div>
+        <h2>Kubernetes = Director de Orquesta</h2>
+        <div class="card">
+            <p>
+                Kubernetes observa el estado deseado del sistema.
+            </p>
+            <br/>
+            <p>
+                Si tú dices:
+            </p>
+            <pre>
+"Quiero 3 instancias de order-service"
+    </pre>
+            <p>
+                Y solo existen 2…
+                Kubernetes crea automáticamente la tercera.
+            </p>
+            <br/>
+            <p>
+                ✔ Autocuración
+                ✔ Escalado automático
+                ✔ Balanceo de carga
+            </p>
+        </div>
+        <div class="corner-tag">12.0 / K8S</div>
+    </div>
+
+    <!-- SLIDE 4 -->
+    <div class="slide">
+        <div class="slide-label"><span>03</span> · Minikube</div>
+        <h2>¿Por qué usamos Minikube?</h2>
+        <div class="card">
+            <p>
+                Kubernetes en la nube cuesta dinero y es complejo.
+            </p>
+            <br/>
+            <p>
+                Minikube crea un clúster real en tu máquina local.
+            </p>
+            <br/>
+            <p>
+                Es como:
+                <strong>simular un Boeing 747 en tu jardín.</strong>
+            </p>
+            <br/>
+            <p>
+                Aprendemos sin pagar infraestructura.
+            </p>
+        </div>
+        <div class="corner-tag">12.0 / MINIKUBE</div>
+    </div>
+
+    <!-- SLIDE 5 -->
+    <div class="slide">
+        <div class="slide-label"><span>04</span> · Conceptos Clave</div>
+        <h2>Conceptos que Necesitas Conocer</h2>
+        <div class="card">
+            <p><strong>Pod:</strong> La unidad mínima. Donde vive tu contenedor Spring Boot.</p>
+            <br/>
+            <p><strong>Nodo:</strong> La máquina que ejecuta Pods. Minikube crea uno.</p>
+            <br/>
+            <p><strong>Deployment:</strong> Define cuántas instancias quieres.</p>
+            <br/>
+            <p><strong>Service:</strong> Expone tu microservicio dentro del clúster.</p>
+            <br/>
+            <p><strong>Kubectl:</strong> El control remoto del clúster.</p>
+        </div>
+        <div class="corner-tag">12.0 / CONCEPTOS</div>
+    </div>
+
+    <!-- SLIDE 6 -->
+    <div class="slide">
+        <div class="slide-label"><span>05</span> · Migración Mental</div>
+        <h2>De Docker Compose a Kubernetes</h2>
+        <div class="card">
+            <p>
+                En Docker Compose:
+            </p>
+            <pre>
+docker-compose up --scale order-service=3
+    </pre>
+            <br/>
+            <p>
+                En Kubernetes:
+            </p>
+            <pre>
+kubectl scale deployment order-service --replicas=3
+    </pre>
+            <br/>
+            <p>
+                La diferencia es que Kubernetes mantiene ese estado siempre.
+            </p>
+        </div>
+        <div class="corner-tag">12.0 / ESCALADO</div>
+    </div>
+
+    <!-- SLIDE 7 -->
+    <div class="slide">
+        <div class="slide-label"><span>06</span> · Objetivo Real</div>
+        <h2>¿Qué Buscamos Lograr?</h2>
+        <div class="card">
+            <ul>
+                <li>Que api-gateway nunca sea cuello de botella.</li>
+                <li>Que order-service pueda escalar bajo carga.</li>
+                <li>Que notification-service no detenga eventos.</li>
+                <li>Que el sistema se recupere solo ante fallos.</li>
+            </ul>
+            <br/>
+            <p>
+                No queremos aprender todo Kubernetes.
+                Solo lo necesario para producción.
+            </p>
+        </div>
+        <div class="corner-tag">12.0 / OBJETIVO</div>
+    </div>
+
+</div>
+
+<div class="nav">
+    <button id="prev" disabled>◀</button>
+    <div class="dots" id="dots"></div>
+    <button id="next">▶</button>
+</div>
+
+<script>
+    const deck=document.getElementById('deck');
+    const slides=document.querySelectorAll('.slide');
+    const total=slides.length;
+    let current=0;
+    const dotsEl=document.getElementById('dots');
+
+    slides.forEach((_,i)=>{
+      const d=document.createElement('div');
+      d.className='dot'+(i===0?' active':'');
+      d.onclick=()=>goTo(i);
+      dotsEl.appendChild(d);
+    });
+
+    function goTo(n){
+      if(n<0||n>=total)return;
+      current=n;
+      deck.style.transform=`translateX(-${current*100}vw)`;
+      document.querySelectorAll('.dot').forEach((d,i)=>{
+        d.classList.toggle('active',i===current);
+      });
+      document.getElementById('prev').disabled=current===0;
+      document.getElementById('next').disabled=current===total-1;
+    }
+
+    document.getElementById('prev').onclick=()=>goTo(current-1);
+    document.getElementById('next').onclick=()=>goTo(current+1);
+    document.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft')goTo(current-1);
+      if(e.key==='ArrowRight')goTo(current+1);
+    });
+</script>
+
+</body>
+</html>
