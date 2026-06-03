@@ -20,9 +20,8 @@ spring:
             - Path=/api/v1/inventory/**
   rabbitmq:
     host: rabbitmq
-
-security:
-  oauth2:
-    resourceserver:
-      jwt:
-        issuer-uri: http://keycloak:8080/realms/ecommerce-realm
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/ecommerce-realm
